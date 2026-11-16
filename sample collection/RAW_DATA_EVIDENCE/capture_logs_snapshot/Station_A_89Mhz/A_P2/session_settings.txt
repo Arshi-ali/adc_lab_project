@@ -1,0 +1,1 @@
+station=89.000MHz amp=0 lna=32 vga=40 fileSec=15 position=P2

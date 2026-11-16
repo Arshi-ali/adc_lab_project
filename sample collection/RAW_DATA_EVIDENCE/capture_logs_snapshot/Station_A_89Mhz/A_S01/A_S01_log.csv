@@ -1,0 +1,26 @@
+file,session,station,split,on_air,station_MHz,center_Hz,amp,lna,vga,file_sec,start_time,bytes,rail_pct,rms_lsb,pilot_db,capture_check,antenna_position,antenna_note
+A_S01_001.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:41:48,60000000,0.000,16.8,18.5,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_002.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:42:05,60000000,0.000,16.6,20.1,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_003.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:42:22,60000000,0.000,16.4,20.0,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_004.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:42:38,60000000,0.000,16.7,20.4,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_005.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:42:55,60000000,0.000,16.6,20.8,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_006.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:43:11,60000000,0.000,16.7,21.8,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_007.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:43:28,60000000,0.000,16.6,15.6,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_008.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:43:45,60000000,0.000,16.7,20.5,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_009.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:44:02,60000000,0.000,16.5,20.7,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_010.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:44:19,60000000,0.000,16.5,21.0,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_011.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:44:36,60000000,0.000,16.9,19.1,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_012.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:44:52,60000000,0.000,16.9,20.6,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_013.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:45:09,60000000,0.000,17.5,20.8,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_014.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:45:25,60000000,0.000,16.9,20.7,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_015.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:45:41,60000000,0.000,17.2,19.2,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_016.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:45:58,60000000,0.000,17.0,21.6,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_017.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:46:14,60000000,0.000,17.2,20.0,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_018.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:46:30,60000000,0.000,17.1,22.2,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_019.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:46:47,60000000,0.000,17.5,18.5,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_020.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:47:03,60000000,0.000,17.3,18.2,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_021.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:47:19,60000000,0.000,16.7,14.2,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_022.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:47:35,60000000,0.000,17.9,15.3,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_023.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:47:52,60000000,0.000,17.4,18.3,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_024.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:48:08,60000000,0.000,16.9,18.2,OK,P1,P1; antenna beside laptop; same orientation
+A_S01_025.bin,A_S01,A,TRAIN,music,89.000,88750000,0,32,40,15,2026-11-14 22:48:24,60000000,0.000,16.0,20.5,OK,P1,P1; antenna beside laptop; same orientation

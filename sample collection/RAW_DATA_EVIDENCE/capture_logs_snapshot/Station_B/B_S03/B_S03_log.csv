@@ -1,0 +1,6 @@
+file,session,station,split,on_air,station_MHz,center_Hz,amp,lna,vga,file_sec,start_time,bytes,rail_pct,rms_lsb,pilot_db,capture_check,antenna_position,antenna_note
+B_S03_001.bin,B_S03,B,UNSEEN,speech,93.000,92750000,0,32,40,15,2026-11-15 17:57:21,60000000,0.000,19.2,0.4,NO_PILOT,P1,P1; beside laptop
+B_S03_002.bin,B_S03,B,UNSEEN,speech,93.000,92750000,0,32,40,15,2026-11-15 17:57:38,60000000,0.000,19.6,-0.8,NO_PILOT,P1,P1; beside laptop
+B_S03_003.bin,B_S03,B,UNSEEN,speech,93.000,92750000,0,32,40,15,2026-11-15 17:57:55,60000000,0.000,18.1,0.0,NO_PILOT,P1,P1; beside laptop
+B_S03_004.bin,B_S03,B,UNSEEN,speech,93.000,92750000,0,32,40,15,2026-11-15 17:58:11,60000000,0.000,17.2,-0.2,NO_PILOT,P1,P1; beside laptop
+B_S03_005.bin,B_S03,B,UNSEEN,speech,93.000,92750000,0,32,40,15,2026-11-15 17:58:27,60000000,0.000,17.1,0.6,NO_PILOT,P1,P1; beside laptop

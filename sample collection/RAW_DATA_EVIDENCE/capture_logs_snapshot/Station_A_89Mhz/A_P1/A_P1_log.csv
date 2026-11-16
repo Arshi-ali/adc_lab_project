@@ -1,0 +1,5 @@
+file,session,station,split,on_air,station_MHz,center_Hz,amp,lna,vga,file_sec,start_time,bytes,rail_pct,rms_lsb,pilot_db,capture_check,antenna_position,antenna_note
+A_P1_001.bin,A_P1,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 22:54:48,60000000,0.001,17.9,9.5,NO_PILOT,P1,P1; original position beside laptop
+A_P1_002.bin,A_P1,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 22:55:06,60000000,0.000,17.1,16.4,OK,P1,P1; original position beside laptop
+A_P1_003.bin,A_P1,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 22:55:23,60000000,0.001,19.5,13.4,OK,P1,P1; original position beside laptop
+A_P1_004.bin,A_P1,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 22:55:40,60000000,0.002,20.5,20.2,OK,P1,P1; original position beside laptop

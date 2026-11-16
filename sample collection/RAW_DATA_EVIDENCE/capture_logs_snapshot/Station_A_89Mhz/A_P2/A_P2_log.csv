@@ -1,0 +1,5 @@
+file,session,station,split,on_air,station_MHz,center_Hz,amp,lna,vga,file_sec,start_time,bytes,rail_pct,rms_lsb,pilot_db,capture_check,antenna_position,antenna_note
+A_P2_001.bin,A_P2,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 23:06:53,60000000,0.000,12.7,20.4,OK,P2,P2; in open air outside door
+A_P2_002.bin,A_P2,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 23:07:10,60000000,0.000,12.5,18.3,OK,P2,P2; in open air outside door
+A_P2_003.bin,A_P2,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 23:07:26,60000000,0.000,12.5,20.1,OK,P2,P2; in open air outside door
+A_P2_004.bin,A_P2,A,QUALITY,music,89.000,88750000,0,32,40,15,2026-11-14 23:07:42,60000000,0.000,12.5,19.9,OK,P2,P2; in open air outside door
