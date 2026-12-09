@@ -1,0 +1,171 @@
+{
+ "results": [
+  {
+   "file": "live_106.2MHz_130215.bin",
+   "stem": "live_106.2MHz_130215",
+   "seconds": 6.0,
+   "cnr_db": 18.0,
+   "level": 17.9,
+   "clipping_pct": 0.0,
+   "fm50": {
+    "corr": 0.99996,
+    "diff_snr_db": 41.07,
+    "lag_ms": 1.42,
+    "speech_band": {
+     "corr": 0.99999,
+     "diff_snr_db": 44.15
+    }
+   },
+   "wbfm75": {
+    "corr": 0.99704,
+    "diff_snr_db": 22.28,
+    "lag_ms": 0.84,
+    "speech_band": {
+     "corr": 0.99899,
+     "diff_snr_db": 26.96
+    }
+   },
+   "deemph": {
+    "at_3k_meas": -2.06,
+    "at_3k_theory": -2.01,
+    "rms_err_db": 0.05
+   },
+   "mpx": {
+    "corr": 0.99444,
+    "diff_snr_db": 19.55,
+    "pilot_ours": 37.2,
+    "pilot_gr": 37.2
+   },
+   "model": {
+    "p": {
+     "ours": [
+      0.0062,
+      0.0094
+     ],
+     "gr_fm50": [
+      0.0072,
+      0.0092
+     ],
+     "gr_wbfm75": [
+      0.0094,
+      0.0108
+     ]
+    },
+    "labels": {
+     "ours": [
+      "MUSIC",
+      "MUSIC"
+     ],
+     "gr_fm50": [
+      "MUSIC",
+      "MUSIC"
+     ],
+     "gr_wbfm75": [
+      "MUSIC",
+      "MUSIC"
+     ]
+    },
+    "agree_fm50": 2,
+    "agree_wbfm75": 2,
+    "n": 2
+   }
+  },
+  {
+   "file": "live_106.2MHz_125847.bin",
+   "stem": "live_106.2MHz_125847",
+   "seconds": 9.0,
+   "cnr_db": 21.2,
+   "level": 22.5,
+   "clipping_pct": 0.0,
+   "fm50": {
+    "corr": 0.99989,
+    "diff_snr_db": 36.63,
+    "lag_ms": 1.42,
+    "speech_band": {
+     "corr": 0.99999,
+     "diff_snr_db": 44.7
+    }
+   },
+   "wbfm75": {
+    "corr": 0.99198,
+    "diff_snr_db": 17.97,
+    "lag_ms": 0.84,
+    "speech_band": {
+     "corr": 0.9985,
+     "diff_snr_db": 25.0
+    }
+   },
+   "deemph": {
+    "at_3k_meas": -2.06,
+    "at_3k_theory": -2.01,
+    "rms_err_db": 0.05
+   },
+   "mpx": {
+    "corr": 0.99818,
+    "diff_snr_db": 24.4,
+    "pilot_ours": 39.7,
+    "pilot_gr": 39.7
+   },
+   "model": {
+    "p": {
+     "ours": [
+      0.005,
+      0.0058,
+      0.0101
+     ],
+     "gr_fm50": [
+      0.0044,
+      0.0059,
+      0.0092
+     ],
+     "gr_wbfm75": [
+      0.0048,
+      0.0067,
+      0.0088
+     ]
+    },
+    "labels": {
+     "ours": [
+      "MUSIC",
+      "MUSIC",
+      "MUSIC"
+     ],
+     "gr_fm50": [
+      "MUSIC",
+      "MUSIC",
+      "MUSIC"
+     ],
+     "gr_wbfm75": [
+      "MUSIC",
+      "MUSIC",
+      "MUSIC"
+     ]
+    },
+    "agree_fm50": 3,
+    "agree_wbfm75": 3,
+    "n": 3
+   }
+  }
+ ],
+ "gnuradio": {
+  "gnuradio_version": "3.10.12.0",
+  "fs_iq": 2000000,
+  "offset_hz": 250000,
+  "quad_rate": 500000,
+  "audio_rate": 50000,
+  "deviation_hz": 75000,
+  "channel_filter": "Hamming low-pass, cut-off 120 kHz, transition 20 kHz",
+  "files": [
+   {
+    "bin": "outputs/live/live_106.2MHz_125847.bin",
+    "stem": "live_106.2MHz_125847",
+    "channel_taps": 241,
+    "samples": {
+     "mpx": 4500000,
+     "wbfm75": 450000,
+     "fm50": 450000
+    }
+   }
+  ]
+ }
+}

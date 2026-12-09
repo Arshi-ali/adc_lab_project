@@ -1,0 +1,21 @@
+# Mac / editor
+.DS_Store
+.vscode/
+__pycache__/
+*.pyc
+
+# too big or can be rebuilt:
+# VGGish weights (276 MB) download again automatically; cache is rebuilt by run_all.py
+models/
+outputs/cache/
+radio_update_*.zip
+rehearsal_synthetic_89MHz.bin
+Claude outputs/
+report/report_ieee_src.zip
+
+# live captures: keep the pictures, and only the 3 recordings used in the demo/comparison
+outputs/live/*.bin
+outputs/live/*.wav
+!outputs/live/live_106.2MHz_130215.bin
+!outputs/live/live_89.0MHz_121537.bin
+!outputs/live/live_106.2MHz_125847.bin

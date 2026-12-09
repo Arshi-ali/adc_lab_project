@@ -1,0 +1,10 @@
+session,pilot_db,source
+A_S01,22.96,"capture log, first recording (median of 25 recordings 23.68 dB)"
+A_S02,20.42,"capture log, first recording (median of 25 recordings 16.05 dB)"
+A_P1,13.0,"MPX plot title, first recording of the session"
+B_S01,-0.2,"MPX plot title, first recording of the session"
+B_S02,0.3,"MPX plot title, first recording of the session"
+B_S03,0.2,"MPX plot title, first recording of the session"
+B_S04,2.5,"MPX plot title, first recording of the session"
+C_S01,20.9,"MPX plot title, first recording of the session"
+C_S02,24.6,"MPX plot title, first recording of the session"

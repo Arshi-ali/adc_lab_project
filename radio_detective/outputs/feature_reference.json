@@ -1,0 +1,32 @@
+{
+ "features": [
+  {
+   "name": "logE_std",
+   "label": "Loudness variation (dB)",
+   "short": "loudness change",
+   "speech": 5.661780557355141,
+   "music": 2.4677419844027497
+  },
+  {
+   "name": "zcr_std",
+   "label": "Zero-crossing variation",
+   "short": "ZCR change",
+   "speech": 0.0967849907031528,
+   "music": 0.05881412811216153
+  },
+  {
+   "name": "cent_mean",
+   "label": "Brightness, spectral centroid (Hz)",
+   "short": "brightness",
+   "speech": 1041.2789932752526,
+   "music": 754.8942822861756
+  },
+  {
+   "name": "cent_std",
+   "label": "Brightness variation (Hz)",
+   "short": "brightness change",
+   "speech": 793.6419573845374,
+   "music": 431.05768242884164
+  }
+ ]
+}

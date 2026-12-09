@@ -1,0 +1,5 @@
+numpy
+scipy
+matplotlib
+soundfile
+torch   # only for VGGish; without it the precomputed embeddings are used

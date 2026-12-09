@@ -1,0 +1,349 @@
+{
+ "nested": {
+  "per_session": {
+   "A_S01": {
+    "d": 0.0,
+    "n": 111,
+    "answered": 111,
+    "acc": 1.0
+   },
+   "A_S02": {
+    "d": 0.0,
+    "n": 117,
+    "answered": 117,
+    "acc": 0.9401709401709402
+   },
+   "B_S04": {
+    "d": 0.0,
+    "n": 24,
+    "answered": 24,
+    "acc": 1.0
+   },
+   "C_S01": {
+    "d": 0.0,
+    "n": 74,
+    "answered": 74,
+    "acc": 1.0
+   },
+   "C_S02": {
+    "d": 0.0,
+    "n": 123,
+    "answered": 123,
+    "acc": 0.991869918699187
+   },
+   "D_S01": {
+    "d": 0.15,
+    "n": 173,
+    "answered": 173,
+    "acc": 1.0
+   },
+   "E_S01": {
+    "d": 0.0,
+    "n": 63,
+    "answered": 63,
+    "acc": 0.9206349206349206
+   },
+   "E_S03": {
+    "d": 0.0,
+    "n": 4,
+    "answered": 4,
+    "acc": 1.0
+   },
+   "E_S04": {
+    "d": 0.0,
+    "n": 123,
+    "answered": 123,
+    "acc": 0.975609756097561
+   },
+   "E_S05": {
+    "d": 0.0,
+    "n": 43,
+    "answered": 43,
+    "acc": 1.0
+   }
+  },
+  "answered": 1.0,
+  "n_answered": 855,
+  "n": 855,
+  "acc_answered": 0.9812865497076023,
+  "acc_all_forced": 0.9812865497076023,
+  "n_unsure": 0,
+  "unsure_wrong": 0,
+  "wrong_answered": 16
+ },
+ "curve": [
+  {
+   "d": 0.0,
+   "answered": 1.0,
+   "acc": 0.9812865497076023,
+   "n_unsure": 0,
+   "unsure_wrong": 0
+  },
+  {
+   "d": 0.05,
+   "answered": 0.9894736842105263,
+   "acc": 0.9858156028368794,
+   "n_unsure": 9,
+   "unsure_wrong": 4
+  },
+  {
+   "d": 0.1,
+   "answered": 0.9730994152046784,
+   "acc": 0.9867788461538461,
+   "n_unsure": 23,
+   "unsure_wrong": 5
+  },
+  {
+   "d": 0.15,
+   "answered": 0.9485380116959065,
+   "acc": 0.9889025893958077,
+   "n_unsure": 44,
+   "unsure_wrong": 7
+  },
+  {
+   "d": 0.2,
+   "answered": 0.9239766081871345,
+   "acc": 0.9898734177215189,
+   "n_unsure": 65,
+   "unsure_wrong": 8
+  },
+  {
+   "d": 0.25,
+   "answered": 0.8923976608187134,
+   "acc": 0.9921363040629095,
+   "n_unsure": 92,
+   "unsure_wrong": 10
+  },
+  {
+   "d": 0.3,
+   "answered": 0.8385964912280702,
+   "acc": 0.9916317991631799,
+   "n_unsure": 138,
+   "unsure_wrong": 10
+  },
+  {
+   "d": 0.35,
+   "answered": 0.775438596491228,
+   "acc": 0.9924585218702866,
+   "n_unsure": 192,
+   "unsure_wrong": 11
+  },
+  {
+   "d": 0.4,
+   "answered": 0.6690058479532164,
+   "acc": 0.993006993006993,
+   "n_unsure": 283,
+   "unsure_wrong": 12
+  },
+  {
+   "d": 0.45,
+   "answered": 0.5263157894736842,
+   "acc": 0.9933333333333333,
+   "n_unsure": 405,
+   "unsure_wrong": 13
+  }
+ ],
+ "final_d": 0.0,
+ "final_rows": [
+  {
+   "d": 0.0,
+   "answered": 1.0,
+   "acc": 0.9789473684210527,
+   "n_unsure": 0,
+   "unsure_wrong": 0
+  },
+  {
+   "d": 0.05,
+   "answered": 0.9906432748538012,
+   "acc": 0.9811097992916175,
+   "n_unsure": 8,
+   "unsure_wrong": 2
+  },
+  {
+   "d": 0.1,
+   "answered": 0.9777777777777777,
+   "acc": 0.9856459330143541,
+   "n_unsure": 19,
+   "unsure_wrong": 6
+  },
+  {
+   "d": 0.15,
+   "answered": 0.9672514619883041,
+   "acc": 0.9879081015719468,
+   "n_unsure": 28,
+   "unsure_wrong": 8
+  },
+  {
+   "d": 0.2,
+   "answered": 0.952046783625731,
+   "acc": 0.9889434889434889,
+   "n_unsure": 41,
+   "unsure_wrong": 9
+  },
+  {
+   "d": 0.25,
+   "answered": 0.9321637426900585,
+   "acc": 0.9912170639899623,
+   "n_unsure": 58,
+   "unsure_wrong": 11
+  },
+  {
+   "d": 0.3,
+   "answered": 0.9087719298245615,
+   "acc": 0.9922779922779923,
+   "n_unsure": 78,
+   "unsure_wrong": 12
+  },
+  {
+   "d": 0.35,
+   "answered": 0.887719298245614,
+   "acc": 0.9934123847167325,
+   "n_unsure": 96,
+   "unsure_wrong": 13
+  },
+  {
+   "d": 0.4,
+   "answered": 0.8339181286549707,
+   "acc": 0.9943899018232819,
+   "n_unsure": 142,
+   "unsure_wrong": 14
+  },
+  {
+   "d": 0.45,
+   "answered": 0.7345029239766082,
+   "acc": 0.9952229299363057,
+   "n_unsure": 227,
+   "unsure_wrong": 15
+  }
+ ],
+ "unclear": [
+  {
+   "file": "B_B_S04_004_c01.wav",
+   "session": "B_S04",
+   "p_fold": 0.6948514513111195,
+   "fold": "SPEECH",
+   "p_final": 0.7599452628731203,
+   "final": "SPEECH"
+  },
+  {
+   "file": "A_A_S01_005_c03.wav",
+   "session": "A_S01",
+   "p_fold": 0.43094240213236684,
+   "fold": "MUSIC",
+   "p_final": 0.31701821980528877,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S01_006_c02.wav",
+   "session": "A_S01",
+   "p_fold": 0.2960149324298469,
+   "fold": "MUSIC",
+   "p_final": 0.24691997941325244,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S01_015_c02.wav",
+   "session": "A_S01",
+   "p_fold": 0.1928852633918378,
+   "fold": "MUSIC",
+   "p_final": 0.21610044068559486,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S01_015_c04.wav",
+   "session": "A_S01",
+   "p_fold": 0.11757239026908747,
+   "fold": "MUSIC",
+   "p_final": 0.1101234605622189,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S01_017_c01.wav",
+   "session": "A_S01",
+   "p_fold": 0.4324924446651625,
+   "fold": "MUSIC",
+   "p_final": 0.4528149130719217,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S01_017_c02.wav",
+   "session": "A_S01",
+   "p_fold": 0.2893023304704803,
+   "fold": "MUSIC",
+   "p_final": 0.3237863541217115,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S02_001_c04.wav",
+   "session": "A_S02",
+   "p_fold": 0.005775201181565696,
+   "fold": "MUSIC",
+   "p_final": 0.003718465369152864,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S02_001_c05.wav",
+   "session": "A_S02",
+   "p_fold": 0.03608993989734703,
+   "fold": "MUSIC",
+   "p_final": 0.03990588047963319,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S02_014_c03.wav",
+   "session": "A_S02",
+   "p_fold": 0.362957915561242,
+   "fold": "MUSIC",
+   "p_final": 0.1214541782313247,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S02_015_c01.wav",
+   "session": "A_S02",
+   "p_fold": 0.6359793207057867,
+   "fold": "SPEECH",
+   "p_final": 0.42099678449541234,
+   "final": "MUSIC"
+  },
+  {
+   "file": "A_A_S02_015_c02.wav",
+   "session": "A_S02",
+   "p_fold": 0.4998364470107893,
+   "fold": "MUSIC",
+   "p_final": 0.6135379717772135,
+   "final": "SPEECH"
+  },
+  {
+   "file": "A_A_S02_018_c02.wav",
+   "session": "A_S02",
+   "p_fold": 0.07755619513531925,
+   "fold": "MUSIC",
+   "p_final": 0.14455379421224068,
+   "final": "MUSIC"
+  },
+  {
+   "file": "C_C_S01_003_c02.wav",
+   "session": "C_S01",
+   "p_fold": 0.7931061634953585,
+   "fold": "SPEECH",
+   "p_final": 0.6408890624437258,
+   "final": "SPEECH"
+  }
+ ],
+ "rule": {
+  "target": 0.95,
+  "min_answered": 0.8,
+  "grid": [
+   0.0,
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.25,
+   0.3,
+   0.35,
+   0.4,
+   0.45
+  ]
+ }
+}

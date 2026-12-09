@@ -1,0 +1,573 @@
+\documentclass[conference,10pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{fig/}}
+\newcommand{\us}{\ensuremath{\,\mu\mathrm{s}}}
+\renewcommand{\arraystretch}{1.12}
+
+\begin{document}
+
+\title{AI Radio Content Detective: Classifying Live FM Broadcasts as Speech or Music from HackRF Captures}
+
+\author{\IEEEauthorblockN{Tehniyat Ayub (ta10600) \quad Arshi Ali (aa10344)}
+\IEEEauthorblockA{EE-322L Analog and Digital Communications Lab, Habib University, Karachi\\
+Final project report, December 2026}}
+
+\maketitle
+
+\begin{abstract}
+We built an end-to-end system that records live FM broadcasts with a HackRF One software-defined radio, demodulates them with our own FM receiver written in Python, and labels every 3-second piece of audio as speech or music. The dataset has 227 recordings of 15\,s at seven frequencies between 88.6 and 107.4\,MHz, giving 923 labelled clips. Three sessions with heavy hiss are left out by a fixed audio hiss rule, leaving 855 clips (414 speech, 441 music) from 10 sessions and 6 stations. A logistic-regression classifier on VGGish embeddings, trained with noisy copies, reaches 98.1\% accuracy (macro-F1 0.981) when every session is held out in turn, against 86.4\% for 41 hand-made audio features and 51.6\% for always guessing music. When a whole station is held out the accuracy is 90.8\%; the weak spot is Quran recitation when no recitation is left in training. Our receiver matches GNU Radio's FM demodulator with an audio correlation of 1.0000 on a clean recording and 0.9995 at the FM threshold. A carrier-to-noise (CNR) sweep shows the classifier stays above 90\% down to about 0\,dB CNR, roughly 10\,dB below the point where FM audio breaks into clicks. A stereo-multiplex feature promised in the proposal did not help, and we report that negative result.
+\end{abstract}
+
+\begin{IEEEkeywords}
+FM broadcast, software-defined radio, HackRF, speech/music discrimination, VGGish, carrier-to-noise ratio, GNU Radio
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction and Objectives}
+%=====================================================================
+FM stations mix talk, news, recitation, adverts and songs. Telling speech from music automatically is useful for monitoring broadcasts, skipping adverts, logging airtime and as a first step for transcription. Classic work did this on clean studio audio with hand-made features \cite{saunders1996,scheirer1997}. Our goal was to do it from the antenna onwards: real off-air signals, captured with our own SDR, demodulated by our own receiver, with all the noise and reception problems that come with that.
+
+The proposal set out these objectives:
+\begin{enumerate}
+\item Capture FM stations in Karachi with a HackRF One and log every capture setting.
+\item Write our own FM receiver (channel selection, discriminator, MPX analysis, de-emphasis) and check it against GNU Radio's WBFM receiver on the same recording.
+\item Label 3\,s clips as speech or music and train a classifier, with a target macro-F1 of at least 0.90 on held-out sessions, and also report the score on an unseen station.
+\item Compare audio features with a stereo-multiplex feature, against simple baselines.
+\item Measure how the classifier degrades as reception gets worse (CNR experiments) and check Carson's rule on real stations.
+\end{enumerate}
+
+Table~\ref{tab:rubric} maps each item of the marking guidelines to the section that answers it.
+
+\begin{table}[t]
+\caption{Where each marking item is answered}
+\label{tab:rubric}
+\centering\small
+\begin{tabular}{@{}p{0.47\columnwidth}p{0.43\columnwidth}@{}}
+\toprule
+Marking item & Sections \\
+\midrule
+1. End-to-end implementation & II (pipeline), III-F (live demo) \\
+2. Data, labelling, reproducibility & III, IV, Appendix \\
+3. Signal processing and ML method & V, VI \\
+4. Evaluation & VII, VIII \\
+5. Analysis and limitations & VIII, X \\
+6. GNU Radio lab (Lab 12) & IX \\
+7. Demonstration and questions & XI \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{System Overview}
+%=====================================================================
+Fig.~\ref{fig:pipeline} shows the whole pipeline. The HackRF records 8-bit I/Q samples at 2\,MS/s with its centre frequency 250\,kHz below the station. Our receiver shifts the station to 0\,Hz, filters and decimates it, demodulates it with a phase-difference discriminator, checks the 19\,kHz stereo pilot, and produces de-emphasised audio at 16\,kHz. The audio is cut into 3\,s clips. Each clip becomes a feature vector (VGGish embedding or 41 hand-made features), and a logistic-regression model outputs the probability of speech.
+
+The same code runs in two ways. \texttt{run\_all.py} trains and tests everything offline and builds a single-file HTML dashboard with every plot and number in this report. \texttt{live\_demo.py} captures 6\,s from the HackRF, runs the same receiver and model, and shows the decision for each 3\,s piece within a few seconds (Section~\ref{sec:live}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{pipeline.pdf}
+\caption{End-to-end pipeline, from the HackRF capture to the speech/music decision. The same receiver and model are used offline (training and testing) and in the live demo.}
+\label{fig:pipeline}
+\end{figure*}
+
+%=====================================================================
+\section{Capture and Hardware}
+%=====================================================================
+\subsection{HackRF settings and offset tuning}
+All recordings use \texttt{hackrf\_transfer} at 2\,MS/s, 8-bit signed I/Q, 15\,s per file (60\,MB). The HackRF has a strong DC spike at its centre frequency from local-oscillator leakage and I/Q imbalance. So we never tune onto the station: the centre is set to $f_\text{station}-250$\,kHz and the station sits at +250\,kHz in the recording, well clear of the spike. The receiver then shifts it back to 0\,Hz in software. This offset tuning is visible in GNU Radio in Section~\ref{sec:gnu}.
+
+\subsection{Gain and clipping}
+The HackRF has an RF amplifier (kept off), an LNA (0--40\,dB) and a baseband VGA (0--62\,dB). Too little gain buries the station in the receiver's own noise; too much drives the 8-bit ADC into its rails, which clips the samples and spreads distortion across the band. Our first test recording at 89.0\,MHz had 36\% of its samples on the rails. After that, every capture was checked straight away for:
+\begin{itemize}
+\item \textbf{rail\_pct}: the share of samples at $\pm$127/128 (clipping);
+\item \textbf{rms\_lsb}: the RMS level in ADC steps (too low means too little gain);
+\item \textbf{pilot\_db}: the 19\,kHz pilot over the nearby MPX noise (a quick ``is a clear stereo station there'' check, threshold 10\,dB).
+\end{itemize}
+The dataset was recorded with LNA 32\,dB and VGA 30--46\,dB. Clipping stayed at or below 0.5\% in every recording (most at 0\%). On the evaluation day we recorded outdoors, where signals are stronger; there our usual gains clipped 5--11\% of samples, and LNA 16/VGA 20 gave no clipping with a 23\,dB pilot at 89.0\,MHz.
+
+\subsection{Capture log and metadata}
+Every recording has one row in \texttt{data/capture\_inventory.csv}: file, session, station frequency, centre frequency, amp/LNA/VGA, duration, start time, bytes, rail\_pct, rms\_lsb, pilot\_db, the capture check (OK or NO\_PILOT), antenna position and a note of what was on air. Table~\ref{tab:sessions} summarises the sessions.
+
+\subsection{Antenna position test}
+To see how much the antenna alone matters, three sessions were recorded at 89.0\,MHz with the same gains and only the antenna moved: lying horizontally on the floor (P1), tilted about $50^\circ$ (P2) and vertical (P3). The median pilot rose from 14.9 to 20.0 to 25.3\,dB, a gain of 10.4\,dB. FM broadcast antennas are usually vertically or mixed polarised, so a vertical receive antenna lines up best. P1 was also lower, on the floor, so height and angle changed together; part of its loss may come from height.
+
+\subsection{Live captures}\label{sec:live}
+On 16 November we ran the whole system live, outdoors. A 106.2\,MHz capture had a CNR of 18\,dB and a 37\,dB pilot, and the live demo labelled it as music correctly (Fig.~\ref{fig:live}). Captures at 89.0\,MHz had a CNR of only 9--11\,dB, right at the FM threshold, and sounded hissy. They are used later as the ``weak signal'' case.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{live_demo.png}
+\caption{Live demo screen for a 6\,s capture at 106.2\,MHz (CNR 18\,dB): RF spectrum with the station at +250\,kHz, MPX with the 19\,kHz pilot, audio, spectrogram and the model's decision per 3\,s piece.}
+\label{fig:live}
+\end{figure}
+
+%=====================================================================
+\section{Dataset, Labelling and Reproducibility}
+%=====================================================================
+\subsection{Sessions and stations}
+A \emph{session} is one sitting of 5 to 35 recordings at one station with fixed settings. Table~\ref{tab:sessions} lists all of them. The folder letters (A--E) are just folder names, not stations. For example, B holds both 88.6 and 93.0\,MHz, so every test groups sessions by frequency, never by letter.
+
+\begin{table}[t]
+\caption{Sessions. Rec.\ = 15\,s recordings; Sp./Mu.\ = labelled clips; hiss = audio hiss floor (Sec.~IV-C); pilot = median capture-log pilot.}
+\label{tab:sessions}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrl@{}}
+\toprule
+Session & MHz & Rec. & Sp. & Mu. & Hiss & Pilot & Content / use \\
+\midrule
+A\_S01 & 89.0 & 25 & 10 & 101 & $-12.7$ & 20.1 & mixed \\
+A\_S02 & 89.0 & 25 & 17 & 100 & $-11.0$ & 11.4 & mixed \\
+B\_S01 & 88.6 & 5 & 24 & 0 & $-5.8$ & 0.2 & \textit{left out (hiss)} \\
+B\_S02 & 93.0 & 10 & 14 & 10 & $-7.2$ & 0.6 & \textit{left out (hiss)} \\
+B\_S03 & 93.0 & 5 & 0 & 20 & $-7.3$ & 0.0 & \textit{left out (hiss)} \\
+B\_S04 & 93.0 & 5 & 24 & 0 & $-14.1$ & 1.1 & talk (mono stn.) \\
+C\_S01 & 106.2 & 15 & 0 & 74 & $-11.8$ & 14.4 & songs \\
+C\_S02 & 93.4 & 25 & 123 & 0 & $-16.8$ & 15.3 & Quran recitation \\
+D\_S01 & 93.4 & 35 & 173 & 0 & $-35.0$ & 40.4 & Quran recitation \\
+E\_S01 & 105.0 & 15 & 63 & 0 & $-18.3$ & 0.4 & talk show (mono) \\
+E\_S03 & 105.0 & 10 & 4 & 0 & $-16.1$ & 0.6 & talk show (mono) \\
+E\_S04 & 107.4 & 30 & 0 & 123 & $-15.7$ & 11.1 & songs \\
+E\_S05 & 107.4 & 10 & 0 & 43 & $-12.8$ & 9.1 & songs \\
+A\_P1--P3 & 89.0 & 12 & -- & -- & -- & 14.9--25.3 & antenna test \\
+\midrule
+\multicolumn{2}{@{}l}{Total} & 227 & 452 & 471 & & & 923 clips \\
+Used & & & 414 & 441 & & & 855 clips \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{dataset.pdf}
+\caption{Labelled clips per session. Grey sessions are left out by the hiss rule. Most sessions hold only one class, which is why the tests hold out whole sessions and whole stations.}
+\label{fig:dataset}
+\end{figure}
+
+\subsection{Clips and labels}
+Each 15\,s recording is demodulated and cut into five non-overlapping 3\,s clips of 16\,kHz mono audio. Clips were labelled by listening as SPEECH, MUSIC or unclear. Unclear clips (speech over a music bed, jingles, half-and-half; 14 in total) are kept in a separate folder and not used for training. Recitation is labelled speech: it is a single voice with pauses and no instruments. 44 clips from the early sessions were dropped while labelling because they were too noisy to label. Fig.~\ref{fig:dataset} shows the clips per session.
+
+\subsection{Leave-out rule}
+A session is left out if its audio is too noisy to label reliably. We measure this as the \emph{hiss floor}: in each clip, the 4--7\,kHz energy in the quietest 10\% of 32\,ms frames, relative to the clip's median frame energy, then the median over the session. Hiss is always there, so it shows in the pauses; on a clean station the pauses are nearly silent. Good sessions lie between $-11$ and $-35$\,dB. B\_S01--B\_S03, which sounded like hiss when we listened, lie at $-6$ to $-7$\,dB. So the rule is: leave out a session whose hiss floor is above $-10$\,dB.
+
+We first used the 19\,kHz pilot for this (leave out any session with a median pilot under 10\,dB). The capture logs showed that 93.0 and 105.0\,MHz have no pilot in \emph{any} recording yet sound clean. They are mono stations, which never transmit a pilot. A weak stereo station hisses long before its pilot disappears: in our CNR sweep the pilot is still about 30\,dB at a CNR of 10\,dB. So the pilot can only judge stereo stations, while the hiss floor works for both. For comparison, the stricter pilot rule (which also leaves out B\_S04, E\_S01 and E\_S03) gives 97.8\% instead of 98.1\%, so the result does not depend on the rule.
+
+\subsection{Reproducibility}
+Everything is in one folder with a README. One command, \texttt{python run\_all.py}, reproduces every number: it finds the clips, builds features (cached), runs all tests, the noise test and the UNSURE check, and writes the dashboard and prediction CSVs. Settings live in \texttt{detective/config.py}. Random seeds are fixed (noisy copies and CNR noise are seeded from the clip name), so reruns give identical numbers. A machine without PyTorch falls back to precomputed VGGish embeddings and gets the same results. The Appendix lists the commands and files.
+
+%=====================================================================
+\section{Signal Processing: Our FM Receiver}
+%=====================================================================
+\subsection{Channel selection}
+The 8-bit samples are scaled to $x[n]\in[-1,1)$ and shifted by the 250\,kHz offset:
+\begin{equation}
+x_0[n] = x[n]\,e^{-j2\pi f_\text{off} n/f_s},\ f_\text{off}=250\,\text{kHz},\ f_s=2\,\text{MS/s}.
+\end{equation}
+A 255-tap Kaiser-window FIR low-pass ($\beta=8$, cut-off 130\,kHz) keeps one station and rejects its neighbours. We then keep every 4th sample, giving 500\,kS/s, which is still well above the roughly 200\,kHz a station occupies.
+
+\subsection{FM discriminator}
+For $s(t)=A\cos(2\pi f_c t+2\pi k_f\int m(\tau)d\tau)$ the message is the rate of change of the phase. Digitally, the phase step between neighbouring samples is
+\begin{equation}
+\Delta\phi[n] = \arg\!\left(x_0[n]\,x_0^*[n-1]\right),\qquad
+\text{MPX}[n] = \frac{f_s'}{2\pi\,\Delta f}\,\Delta\phi[n],
+\end{equation}
+with $f_s'=500$\,kS/s and peak deviation $\Delta f=75$\,kHz, so full deviation maps to 1. This form needs no phase unwrapping and does not depend on the signal amplitude.
+
+\subsection{MPX and the stereo pilot}
+The demodulated MPX holds L+R audio (0--15\,kHz), the 19\,kHz pilot, L$-$R on a suppressed 38\,kHz carrier (23--53\,kHz) and RDS at 57\,kHz \cite{itu450}. We measure the pilot as the Welch peak at 19\,kHz over the median power beside it (16--18.5 and 19.5--22\,kHz). Over 10\,dB means a clear stereo station (Fig.~\ref{fig:rx}).
+
+\subsection{Audio and de-emphasis}
+A 16\,kHz low-pass keeps L+R. Broadcasters boost the treble before transmission (pre-emphasis), because FM noise grows with frequency. The receiver must undo it with a first-order low-pass of time constant $\tau$:
+\begin{equation}
+H_\text{de}(f) = \frac{1}{1+j2\pi f\tau},\qquad \tau = 50\us\ (f_{3\text{dB}}=3.18\,\text{kHz}).
+\end{equation}
+Pakistan, like Europe, uses 50\us; the US uses 75\us. Finally the audio is resampled to 48\,kHz (listening) and 16\,kHz (features).
+
+\subsection{CNR, the FM threshold and Carson's rule}
+We estimate CNR as the station power in its 200\,kHz channel over the noise power in 200\,kHz, with the noise floor taken as the 10th percentile of the 2\,MHz spectrum. To check the receiver, we added complex white noise to a clean recording at known CNRs and measured the audio SNR (Fig.~\ref{fig:rxcheck}). Above about 12\,dB the audio SNR is about CNR+36\,dB. That is FM's improvement over AM, from the large modulation index:
+\begin{equation}
+\text{SNR}_o \approx 3\beta^2(\beta+1)\,\text{CNR},\qquad \beta=\frac{\Delta f}{W}=\frac{75}{15}=5,
+\end{equation}
+which gives $10\log_{10}(450)\approx26.5$\,dB, plus about 10\,dB from 50\us\ de-emphasis: about 37\,dB in total, close to the 36\,dB we measured. Below about 10\,dB CNR, clicks appear and the audio collapses: this is the FM threshold.
+
+Carson's rule predicts the bandwidth $B\approx2(\Delta f+W)$: 180\,kHz for mono ($W=15$\,kHz) and 256\,kHz with the 53\,kHz stereo MPX. On our cleanest capture only about 135\,kHz rises above the noise floor (Fig.~\ref{fig:bw}). The outer parts of an FM spectrum are weak, and they sit below our noise floor, so this measurement cannot confirm Carson's rule. A stronger signal or a longer average would be needed.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{C_S01_RF.png}\\[2pt]
+\includegraphics[width=\columnwidth]{C_S01_MPX.png}
+\caption{Receiver stages for C\_S01 (106.2\,MHz). Top: RF spectrum of the recording, station at +250\,kHz, HackRF DC spike at 0. Bottom: MPX after the discriminator, with the 19\,kHz pilot, the stereo band and RDS at 57\,kHz.}
+\label{fig:rx}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{receiver_check.png}
+\caption{Receiver check: audio SNR against the CNR of noise added to the I/Q. The knee at about 10\,dB is the FM threshold.}
+\label{fig:rxcheck}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{bandwidth.png}
+\caption{Station width on the cleanest capture against Carson's rule (180\,kHz mono, 256\,kHz stereo). Only about 135\,kHz rises above the noise floor.}
+\label{fig:bw}
+\end{figure}
+
+%=====================================================================
+\section{Features and Models}
+%=====================================================================
+\subsection{Baselines}
+\emph{Always guess music} (the larger class) scores 51.6\% accuracy (macro-F1 0.34). Note that a baseline which guesses the majority class \emph{of the training sessions} does far worse under our session-wise test (3.2\%): most sessions hold only one class, and it is usually the opposite of the training majority. The real baseline we try to beat is therefore version 1: hand-made audio features with the same classifier.
+
+\subsection{Version 1: hand-made audio features (41)}
+From 32\,ms frames of each clip we compute the mean and spread of the zero-crossing rate, spectral centroid, roll-off, flux and flatness, the spread of log energy, the low-energy ratio, the high-ZCR ratio, the 4\,Hz energy modulation (syllable rate), the pause ratio, and the mean and spread of 13 MFCCs \cite{davis1980}. Speech has syllables at about 4\,Hz, frequent pauses and jumpy ZCR; music is steadier with a fuller spectrum \cite{scheirer1997}.
+
+\subsection{Version 2: VGGish embeddings with noisy copies}
+VGGish is a convolutional network trained by Google on millions of YouTube clips (AudioSet) \cite{hershey2017,gemmeke2017}. It maps every 0.96\,s of 16\,kHz audio to a 128-number embedding; we average the embeddings over the 3\,s clip after normalising its loudness. The network is frozen and only the classifier is trained, which suits a small dataset.
+
+Off-air audio carries FM hiss that studio audio does not. So every training clip gets two extra noisy copies with FM-shaped hiss (rising with frequency, then de-emphasised) at a random SNR between 0 and 20\,dB. This teaches the classifier that hiss is not a clue to the class. Test clips are never augmented.
+
+\subsection{Classifier}
+Both versions use L2-regularised logistic regression on standardised features, fitted by Newton's method, with class-balanced weights:
+\begin{equation}
+\min_{\mathbf{w},b}\ \sum_i c_{y_i}\,\ell\!\left(y_i,\sigma(\mathbf{w}^\top\mathbf{z}_i+b)\right)+\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2 .
+\end{equation}
+A linear model on top of a strong frozen embedding is hard to overfit and easy to explain. $\lambda$ is chosen from $\{0.1,1,10,100,1000\}$ by leave-one-session-out inside the training sessions only ($\lambda=100$ for v2, 10 for v1). The proposal's Random Forest \cite{breiman2001} is compared in Section~\ref{sec:rf}.
+
+\subsection{The stereo-multiplex feature}
+The proposal's feature set B is the stereo energy ratio
+\begin{equation}
+\rho = 10\log_{10}\frac{E_{23\text{--}53\,\text{kHz}}\ (\text{L}-\text{R})}{E_{0\text{--}15\,\text{kHz}}\ (\text{L}+\text{R})},
+\end{equation}
+on the idea that music is mixed in stereo and speech is centred. Set A is the 41 audio features, and C is both.
+
+\subsection{The UNSURE answer}
+For the demo the model can answer UNSURE when $P(\text{speech})$ is within $d$ of 0.5. The band $d$ is picked on training sessions only: the smallest $d$ that reaches 95\% accuracy on the answered clips while still answering at least 80\%.
+
+%=====================================================================
+\section{Evaluation Method}
+%=====================================================================
+Clips from the same 15\,s recording, and recordings from the same sitting, share the same programme, gains and reception. A random clip-level split would put near-copies on both sides and flatter the model. We therefore use two grouped tests:
+\begin{itemize}
+\item \textbf{E3, every session held out}: train on 9 sessions, test on the 10th, repeat for all 10, and pool the predictions. This answers ``does it work on a new sitting?''
+\item \textbf{E2, every station held out}: train on 5 frequencies, test on the 6th, repeat for all 6. All sessions of the held-out station are left out together, so the model has never heard that station's voices, music or processing.
+\end{itemize}
+We report accuracy, macro-F1 (the mean of the speech and music F1 scores, so neither class can hide behind the other) and confusion matrices. All choices ($\lambda$, the UNSURE band) are made inside the training folds. No test clip ever influences a setting.
+
+For robustness we run three tests:
+\begin{itemize}
+\item \textbf{Audio noise test}: FM-shaped hiss added to the held-out clips at 20 down to $-5$\,dB SNR.
+\item \textbf{Real-capture CNR sweep}: complex noise added to real HackRF I/Q.
+\item \textbf{Re-broadcast CNR sweep}: every labelled clip is FM-modulated again in software (pre-emphasis, 10\% pilot, 75\,kHz deviation, 8-bit I/Q at +250\,kHz), noise is added at a set CNR (3 seeds per level), and our receiver demodulates it.
+\end{itemize}
+The re-broadcast sweep is needed because the labelled clips are audio, not I/Q. A loop-back test with no noise gave the same answer as the original audio for 99\% of clips.
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\subsection{Headline}
+Table~\ref{tab:main} gives the main results. Version 2 reaches 98.1\% (macro-F1 0.981) with every session held out, well above the 0.90 target. That is 11.7 points above the hand-made features and 46.5 points above always guessing music. Only 16 of 855 clips are wrong (Fig.~\ref{fig:conf}). With every station held out it reaches 90.8\%. The 425 clips we had before adding the late-November sessions score 98.1\% now, against 89.6\% when they were the whole dataset: more varied training data helped the old clips too.
+
+\begin{table}[t]
+\caption{Main results (855 clips, 10 sessions, 6 stations)}
+\label{tab:main}
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{E3: session out} & \multicolumn{2}{c}{E2: station out} \\
+Model & Acc. & F1 & Acc. & F1 \\
+\midrule
+Always music & 51.6 & 0.34 & 51.6 & 0.34 \\
+v1 hand-made (41) & 86.4 & 0.863 & 84.2 & 0.842 \\
+\textbf{v2 VGGish + noisy copies} & \textbf{98.1} & \textbf{0.981} & \textbf{90.8} & \textbf{0.906} \\
+v2, strict pilot rule & 97.8 & 0.977 & 87.2 & 0.861 \\
+v2, all sessions back in & 96.0 & 0.960 & 93.9 & 0.939 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{confusion.pdf}
+\caption{Confusion matrices, every session held out (E3).}
+\label{fig:conf}
+\end{figure}
+
+\subsection{Per session and per station}
+Fig.~\ref{fig:persession} breaks the results down. Every session is at 92\% or more with v2. The weakest are E\_S01 (talk show, 92.1\%) and A\_S02 (94.0\%, the noisiest kept session, hiss $-11.0$\,dB). Holding out a whole station is harder. 107.4\,MHz, a station the model never trained on, scores 98.2\%, but 93.4\,MHz scores only 79.4\%. Both Quran recitation sessions (C\_S02 and D\_S01) are on that station, so holding it out removes all recitation from training. C\_S02 then drops to 56.9\%, while with D\_S01 in training it scores 99.2\%. This is the clearest limit of the model: it learns ``speech'' from the speech it has heard, and slow melodic recitation is unlike talk shows.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{persession.pdf}
+\caption{Left: accuracy per held-out session (E3) for v1 and v2. Right: accuracy per held-out station (E2, v2). Dotted line: 90\% target.}
+\label{fig:persession}
+\end{figure*}
+
+\subsection{Feature sets A, B, C and the Random Forest}\label{sec:rf}
+$\rho$ is only logged for the 89.0\,MHz sessions (228 clips, 27 speech), so A/B/C is compared there, training on one session and testing on the other (Table~\ref{tab:abc}). B on its own is below the baseline, and adding it (C) does not beat A. In the Random Forest's permutation importance, $\rho$ ranks 18th of 42 (Fig.~\ref{fig:fs}). $\rho$ differs more between the two sessions (music: $-9.0$ against $-5.0$\,dB) than between speech and music within one (A\_S02: $-5.0$ against $-5.0$\,dB). It tracks reception and the station's stereo mixing, not content, and it cannot exist at all on the two mono stations. The proposal allowed for this outcome, and we report it as a negative result.
+
+On all 855 clips, the Random Forest and logistic regression are almost equal: 84.0 against 83.7\% on hand-made features, and 96.3 against 96.4\% on VGGish (both without noisy copies). The jump comes from the features, not the classifier, so we kept the simpler, explainable logistic regression.
+
+\begin{table}[t]
+\caption{Feature sets on 89.0\,MHz (macro-F1, one session held out)}
+\label{tab:abc}
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Features & Logistic regr. & Random Forest \\
+\midrule
+A: audio (41) & 0.596 & 0.591 \\
+B: stereo ratio $\rho$ & 0.421 & 0.448 \\
+C: audio + $\rho$ & 0.589 & 0.568 \\
+Always music & \multicolumn{2}{c}{0.469} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{feature_sets.png}
+\caption{Feature sets A/B/C on 89.0\,MHz (left), $\rho$ per clip by session and class (middle), and permutation importance of the Random Forest on set C (right).}
+\label{fig:fs}
+\end{figure*}
+
+\subsection{Robustness to noise}
+\emph{Audio noise test} (Fig.~\ref{fig:noise}): with FM-shaped hiss added to the held-out clips, v2 stays at 94.6\% even at $-5$\,dB SNR, while v1 falls to 82.0\%. The noisy training copies make the difference.
+
+\emph{Real-capture CNR sweep} (Fig.~\ref{fig:cnrreal}): on our 7 cleanest live captures (14 clips, all music), the answer did not change at all down to 10\,dB CNR, stayed at 85\% or more down to 2\,dB, and fell to 50\% at 0\,dB.
+
+\emph{Re-broadcast CNR sweep} (Fig.~\ref{fig:cnr}; 114 clips from every session, 3 noise seeds): at least 90\% right down to about 0.5\,dB CNR. That is about 10\,dB below the FM threshold, where the audio SNR has already fallen to about 3\,dB. Below that, music fails: 36\% at $-2.3$\,dB and 0\% at $-4.8$\,dB, while speech stays at 94--100\%. Deep below threshold the model calls everything speech, because clicks and hiss have no steady notes or beat. The three seeds never differed by more than 4 points. The pilot only falls under our 10\,dB check at about 0.5\,dB CNR, well after the audio starts clicking. A clean pilot therefore does not promise clean audio, which is one more reason the dataset rule uses the hiss floor. (This sweep used the model from before the 107.4\,MHz music was added.)
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{noise.pdf}
+\caption{Audio noise test: accuracy (every session held out) against the SNR of FM-shaped hiss added to the test clips.}
+\label{fig:noise}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cnr_sweep.png}
+\caption{Real-capture CNR sweep: complex noise added to 7 live HackRF captures (14 music clips).}
+\label{fig:cnrreal}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{cnr_rebroadcast.png}
+\caption{Re-broadcast CNR sweep: accuracy for speech and music clips (band = range over 3 noise seeds) and the pilot level against CNR. Shaded: FM threshold region.}
+\label{fig:cnr}
+\end{figure*}
+
+\subsection{UNSURE answer}
+With the band chosen on training sessions only, the rule picks no band in 9 of 10 folds and no clip ends up UNSURE: the model already reaches the 95\% target without abstaining. Earlier, with the smaller 425-clip dataset, the same rule abstained on 14\% of clips and raised the accuracy on the rest from 89.6 to 94.0\%.
+
+%=====================================================================
+\section{GNU Radio (Lab 12)}\label{sec:gnu}
+%=====================================================================
+\subsection{Views of a recording}
+We loaded our 106.2\,MHz recording into GNU Radio Companion (\texttt{gnuradio/lab12\_views.grc}): File Source (byte) $\to$ IChar To Complex (scale 128) $\to$ Throttle, feeding six QT GUI views (Fig.~\ref{fig:lab12}).
+\begin{enumerate}
+\item \textbf{Raw I/Q over time (clipping check)}: I and Q stay within about $\pm0.4$ of full scale with no flat tops, so there is no clipping and about 8\,dB of headroom.
+\item \textbf{Histogram of $|x|$ (gain check)}: a hump around 0.2 and nothing near 1, so the gain is safe and could even be raised a little.
+\item \textbf{Spectrum of the recording (offset tuning and noise floor)}: the station peaks at +250\,kHz, about 20\,dB above a noise floor near $-68$\,dB. This matches our 18\,dB CNR estimate. The thin spike at 0\,Hz is the HackRF's DC spike, which offset tuning avoids. The smaller bumps are neighbouring stations.
+\item \textbf{After the Frequency Xlating FIR Filter}: the station now sits at 0\,Hz, and the channel filter cuts everything beyond about $\pm120$\,kHz.
+\item \textbf{MPX spectrum} after the Quadrature Demod: the 19\,kHz pilot spike stands out.
+\item \textbf{Demodulated audio over time} (FM Demod, 50\us).
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{lab12_views.png}
+\caption{GNU Radio views of the 106.2\,MHz recording: (1) I/Q over time, (2) histogram of $|x|$, (3) spectrum with the station at +250\,kHz and the DC spike at 0, (4) after offset tuning and channel filtering, (5) MPX with the 19\,kHz pilot, (6) demodulated audio.}
+\label{fig:lab12}
+\end{figure*}
+
+\subsection{Our receiver against GNU Radio}
+\texttt{gnuradio/wbfm\_reference.grc} runs the same file through GNU Radio's own blocks. Frequency Xlating FIR Filter (centre +250\,kHz, Hamming low-pass 120\,kHz, $\div$4) feeds three branches:
+\begin{itemize}
+\item Quadrature Demod (gain $500\text{e}3/(2\pi\cdot75\text{e}3)$) for the MPX;
+\item FM Demod with $\tau=50\us$, the like-for-like reference;
+\item WBFM Receive, GNU Radio's standard block, whose de-emphasis is fixed at the US value of 75\us.
+\end{itemize}
+\texttt{compare\_gnuradio.py} lines the outputs up in time (cross-correlation), matches their level, and computes the correlation and a difference SNR $10\log_{10}\!\left(\sum r^2/\sum(r-g)^2\right)$ (Table~\ref{tab:gnu}, Fig.~\ref{fig:gnu}).
+
+\begin{table}[t]
+\caption{Our receiver against GNU Radio (audio correlation / difference SNR)}
+\label{tab:gnu}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+& 106.2\,MHz & 89.0\,MHz \\
+& (CNR 18.0\,dB) & (CNR 10.9\,dB) \\
+\midrule
+vs FM Demod 50\us & 1.0000 / 41.1\,dB & 0.9995 / 30.2\,dB \\
+vs WBFM Receive 75\us & 0.9970 / 22.3\,dB & 0.9951 / 20.1\,dB \\
+De-emph.\ gap at 3\,kHz & $-2.06$\,dB & $-2.12$\,dB \\
+\quad (theory) & $-2.01$\,dB & $-2.01$\,dB \\
+MPX correlation & 0.9944 & 0.9749 \\
+Pilot: ours / GNU & 37.2 / 37.2\,dB & 23.2 / 23.9\,dB \\
+Model answers agree & 2/2 & 2/2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Against FM Demod, our audio is practically identical (correlation 1.0000, with what is left 41\,dB below the audio). The match is a little lower at the FM threshold, where clicks depend on each receiver's exact channel filter (Kaiser 130\,kHz against Hamming 120\,kHz). The only systematic difference from WBFM Receive is de-emphasis. Its audio is quieter at high frequencies by
+\begin{equation}
+\Delta(f)=20\log_{10}\frac{|1+j2\pi f\,50\us|}{|1+j2\pi f\,75\us|},
+\end{equation}
+which is $-2.01$\,dB at 3\,kHz, and we measured $-2.06$ and $-2.12$\,dB. The classifier gave the same answer on our audio and on both GNU Radio outputs.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{gr_compare.png}
+\caption{106.2\,MHz: 30\,ms of audio from our receiver and both GNU Radio blocks, the audio spectra, the measured de-emphasis difference against the formula, and our MPX against GNU Radio's Quadrature Demod.}
+\label{fig:gnu}
+\end{figure*}
+
+\subsection{What the lab added, and its limits}
+GNU Radio gave an independent check of our receiver and quick visual checks (clipping, gain, offset, noise floor) without writing plotting code. Its limits for this project:
+\begin{itemize}
+\item WBFM Receive hides its 75\us de-emphasis, which is wrong for Pakistan unless replaced by FM Demod.
+\item The flowgraph runs on the Mac's radioconda Python, where PyTorch would not load, so the classifier cannot sit inside the flowgraph.
+\item Our first comparison run read the wrong recording because the File Source path and the output names were set separately. The correlation (0.04) exposed it at once, and we now build both from one variable.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{block_diagram.png}
+\caption{Block diagram of the comparison: one recording through our receiver and through GNU Radio's blocks.}
+\label{fig:grdiag}
+\end{figure}
+
+%=====================================================================
+\section{Analysis, Errors and Limitations}
+%=====================================================================
+\textbf{What the errors are.} Of the 16 errors with every session held out, 11 are speech called music and 5 music called speech. They are concentrated in A\_S02 (7, the noisiest kept session, hiss $-11.0$\,dB), E\_S01 (5, talk show), E\_S04 (3, songs) and C\_S02 (1). Every wrong clip can be played on the dashboard's Listen page, which is how they should be checked one by one.
+
+\textbf{Station and session confounding.} Most sessions contain only one class (Fig.~\ref{fig:dataset}). A model could, in principle, learn ``this station's sound means speech''. Holding out whole sessions and whole stations guards against this, and the 107.4\,MHz songs (never seen in training under E2) score 98.2\%, which suggests the model learns content. But speech and music never come from the same station except at 89.0\,MHz. More mixed stations would make this claim stronger.
+
+\textbf{Recitation.} With no recitation in training, recitation is close to a coin toss (C\_S02 at 56.9\% when 93.4\,MHz is held out). The model needs examples of each kind of speech it should recognise.
+
+\textbf{Labels.} Clips were labelled by listening, mostly by one person, and we did not measure agreement between two labellers (the proposal mentioned Cohen's $\kappa$). Unclear clips (14) were removed rather than modelled, so the system has no ``mixed'' class.
+
+\textbf{Small sessions.} E\_S03 has 4 clips and B\_S04 24, so their per-session accuracies are noisy. 44 noisy clips were dropped while labelling, which removes some of the hardest real-world cases.
+
+\textbf{CNR experiments.} The real-capture sweep has only 14 clips, all music. The re-broadcast sweep covers both classes, but its signal is our mono re-modulation of the clips, not the original station, and it used the model from before the last music session.
+
+\textbf{Receiver measurements.} Carson's rule could not be confirmed because the outer parts of the spectrum are below our noise floor. The pilot and hiss thresholds (10\,dB, $-10$\,dB) were set from our own sessions. The antenna test changed angle and height together.
+
+\textbf{Time resolution.} Decisions are per 3\,s clip. A real broadcast changes between speech and music at arbitrary times, so a deployed system would need smoothing over neighbouring clips or shorter windows.
+
+%=====================================================================
+\section{Demonstration and Division of Work}
+%=====================================================================
+\textbf{Demonstration.} With the HackRF plugged in:
+\begin{itemize}
+\item \texttt{python live\_demo.py --freq 106.2 --lna 16 --vga 20} records 6\,s and shows the RF spectrum, MPX and pilot, audio, spectrogram, and the decision per 3\,s piece (Fig.~\ref{fig:live}).
+\item \texttt{python run\_all.py} retrains, retests and opens the dashboard with every result in this report.
+\item The two GNU Radio flowgraphs show the Lab 12 views and the comparison.
+\end{itemize}
+
+\textbf{Division of work.} Table~\ref{tab:split} shows who did what.
+
+\begin{table}[t]
+\caption{Division of work}
+\label{tab:split}
+\centering\footnotesize
+\begin{tabular}{@{}p{0.47\columnwidth}p{0.45\columnwidth}@{}}
+\toprule
+Arshi Ali & Tehniyat Ayub \\
+\midrule
+HackRF capture sessions and capture scripts; capture logs and inventory; antenna-position test; labelling the clips; MATLAB receiver and clip cutting &
+Python receiver and CNR tools; features, models and evaluation; dashboard and live demo; GNU Radio flowgraphs and comparison; report \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Conclusion and Future Work}
+%=====================================================================
+We built a working chain from the antenna to a speech/music decision. It has our own FM receiver, verified against GNU Radio (audio correlation 1.0000), and a classifier that reaches 98.1\% on held-out sessions and 90.8\% on held-out stations, against 86.4\% for hand-made features. It also keeps working down to about 0\,dB CNR, well below the FM threshold. The data is logged, the leave-out rule is fixed and measured, and one command reproduces every number. The stereo-ratio feature did not help, and the main remaining weakness is speech styles the model has never heard.
+
+Future work:
+\begin{itemize}
+\item record more stations that carry both speech and music, and a second recitation station;
+\item add a third ``mixed'' class and two-labeller agreement;
+\item smooth decisions over time for continuous monitoring;
+\item repeat the bandwidth measurement on a stronger signal to test Carson's rule;
+\item move the classifier into a GNU Radio Python block for a fully live flowgraph.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{saunders1996} J.~Saunders, ``Real-time discrimination of broadcast speech/music,'' in \emph{Proc. IEEE ICASSP}, 1996, pp. 993--996.
+\bibitem{scheirer1997} E.~Scheirer and M.~Slaney, ``Construction and evaluation of a robust multifeature speech/music discriminator,'' in \emph{Proc. IEEE ICASSP}, 1997, pp. 1331--1334.
+\bibitem{hershey2017} S.~Hershey \emph{et al.}, ``CNN architectures for large-scale audio classification,'' in \emph{Proc. IEEE ICASSP}, 2017, pp. 131--135.
+\bibitem{gemmeke2017} J.~F.~Gemmeke \emph{et al.}, ``Audio Set: An ontology and human-labeled dataset for audio events,'' in \emph{Proc. IEEE ICASSP}, 2017, pp. 776--780.
+\bibitem{davis1980} S.~Davis and P.~Mermelstein, ``Comparison of parametric representations for monosyllabic word recognition in continuously spoken sentences,'' \emph{IEEE Trans. Acoust., Speech, Signal Process.}, vol. 28, no. 4, pp. 357--366, 1980.
+\bibitem{breiman2001} L.~Breiman, ``Random forests,'' \emph{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{carson1922} J.~R.~Carson, ``Notes on the theory of modulation,'' \emph{Proc. IRE}, vol. 10, no. 1, pp. 57--64, 1922.
+\bibitem{haykin} S.~Haykin and M.~Moher, \emph{Communication Systems}, 5th ed. Hoboken, NJ, USA: Wiley, 2009.
+\bibitem{itu450} ITU-R, ``Transmission standards for FM sound broadcasting at VHF,'' Rec. ITU-R BS.450.
+\bibitem{hackrf} Great Scott Gadgets, ``HackRF One documentation.'' [Online]. Available: \url{https://hackrf.readthedocs.io}
+\bibitem{gnuradio} GNU Radio project, ``GNU Radio documentation.'' [Online]. Available: \url{https://wiki.gnuradio.org}
+\bibitem{sklearn} F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\appendix
+\subsection*{A. Run instructions}
+On the Mac (radioconda), once:\\
+{\footnotesize\texttt{conda create -n radio -c conda-forge python=3.12}\\\texttt{\ \ pytorch numpy scipy matplotlib scikit-learn pysoundfile}}\\
+Then, in \texttt{conda activate radio}:
+\begin{itemize}
+\item \texttt{python run\_all.py}: train, test, dashboard (about 1 min with the cache);
+\item \texttt{live\_demo.py --freq 106.2 --lna 16 --vga 20}: live capture and decision;
+\item \texttt{python classify\_clip.py clip.wav}: one clip;
+\item \texttt{python feature\_sets.py}: A/B/C and the Random Forest;
+\item \texttt{python cnr\_rebroadcast.py}: re-broadcast CNR sweep (about 50 min);
+\item \texttt{python cnr\_sweep.py}: CNR sweep, receiver check and bandwidth on real I/Q;
+\item \texttt{compare\_gnuradio.py <files.bin>}: compare with GNU Radio.
+\end{itemize}
+In \texttt{conda activate base}: \texttt{gnuradio-companion gnuradio/lab12\_views.grc} or \texttt{wbfm\_reference.grc}, then F6.
+
+\subsection*{B. File map}
+\begin{itemize}
+\item \path{data/ML_training___testing_data/}: clips in \path{SPEECH}, \path{MUSIC}, \path{EXCLUDED} (unclear), each split into \path{TRAIN}/\path{TEST} folders;
+\item \path{data/capture_inventory.csv}: one row per recording (capture log);
+\item \path{detective/}: receiver, features, model, experiments, dashboard, FM transmitter, CNR tools;
+\item \path{precomputed/}: VGGish embeddings for machines without PyTorch;
+\item \path{outputs/}: dashboard, predictions, models, sweeps;
+\item \path{gnuradio/}: the two flowgraphs and the block diagram.
+\end{itemize}
+
+\subsection*{C. Key parameters}
+\begin{center}\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+HackRF & 2\,MS/s, 8-bit I/Q, centre = station $-$ 250\,kHz \\
+Channel filter & 255-tap Kaiser ($\beta$=8), 130\,kHz, $\div$4 \\
+Deviation, de-emphasis & 75\,kHz, 50\us \\
+Pilot check & 19\,kHz peak vs 16--18.5, 19.5--22\,kHz; 10\,dB \\
+Hiss rule & quietest 10\% of 32\,ms frames, 4--7\,kHz; $-10$\,dB \\
+Clips & 3\,s, 16\,kHz mono, 5 per recording \\
+VGGish & 128-d, mean over 0.96\,s frames \\
+Noisy copies & 2 per clip, FM-shaped hiss, 0--20\,dB SNR \\
+Logistic regression & L2, $\lambda\in\{0.1,\dots,1000\}$ by LOSO; class-balanced \\
+UNSURE & 95\% on answered, $\geq$80\% answered \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

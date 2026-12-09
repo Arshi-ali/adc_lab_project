@@ -1,0 +1,21 @@
+{
+ "gnuradio_version": "3.10.12.0",
+ "fs_iq": 2000000,
+ "offset_hz": 250000,
+ "quad_rate": 500000,
+ "audio_rate": 50000,
+ "deviation_hz": 75000,
+ "channel_filter": "Hamming low-pass, cut-off 120 kHz, transition 20 kHz",
+ "files": [
+  {
+   "bin": "outputs/live/live_106.2MHz_125847.bin",
+   "stem": "live_106.2MHz_125847",
+   "channel_taps": 241,
+   "samples": {
+    "mpx": 4500000,
+    "wbfm75": 450000,
+    "fm50": 450000
+   }
+  }
+ ]
+}
